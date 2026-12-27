@@ -347,3 +347,17 @@ body[data-weather="storm"] { --ground: #D3DCE5; --muted: #3F5466; }
   .cloud { left: 20%; }
   .flash, .bolt { display: none; }
 }
+
+/* ---------- live dashboard additions ---------- */
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 20px; }
+.toolbar p { width: 100%; margin: 0; }
+.search { display: flex; flex-wrap: wrap; gap: 10px; flex: 1 1 320px; }
+.search input { flex: 1 1 200px; width: auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.chips:empty { display: none; }
+.chip { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--field); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.link { border: 0; background: none; padding: 0; min-height: 44px; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; text-align: left; }
+.narrow { max-width: 320px; }
+#map { height: 440px; border-radius: 20px; border: 1px solid var(--line); }
+.chart-box { position: relative; height: 280px; margin-top: 12px; }
+.report > p { margin: 0; }

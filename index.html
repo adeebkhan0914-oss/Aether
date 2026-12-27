@@ -6,6 +6,7 @@
   <title>Aether - Understand your atmosphere</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body id="top">
@@ -13,7 +14,7 @@
   <!-- Animated weather background (filled by script.js) -->
   <div id="weather-bg" aria-hidden="true"></div>
 
-  <div class="banner">Demonstration data. Nothing on this page is a live reading. Check IMD and CPCB for real conditions.</div>
+  <div class="banner">Live model estimates, not station readings. For warnings and official AQI, check IMD and CPCB.</div>
 
   <header class="site-header">
     <div class="brand">
@@ -22,144 +23,109 @@
       <span class="tagline">Understand your atmosphere.</span>
     </div>
 
-    <!-- Only visible after sign in -->
     <div class="header-tools" id="header-tools" hidden>
       <nav id="main-nav" aria-label="Main navigation"></nav>
-      <div class="loc">
-        <label for="header-city">Location</label>
-        <select id="header-city"></select>
-        <button type="button" class="btn-outline small" id="sign-out">Sign out</button>
-      </div>
     </div>
   </header>
 
   <main>
+    <datalist id="city-list"></datalist>
 
-    <!-- ============ SIGN IN (first page) ============ -->
-    <section id="view-signin" class="view">
+    <div class="toolbar" id="toolbar" hidden>
+      <form id="header-form" class="search">
+        <input id="header-search" list="city-list" placeholder="Search any city or town" aria-label="Search city" autocomplete="off">
+        <button class="btn-primary">Search</button>
+      </form>
+      <div class="row">
+        <button type="button" class="btn-outline small" id="fav-btn">Save city</button>
+        <button type="button" class="btn-outline small" id="refresh">Refresh</button>
+      </div>
+      <div class="chips" id="favs"></div>
+      <p class="small muted" id="status" role="status"></p>
+    </div>
+
+    <section id="view-start" class="view" hidden>
       <div class="signin-grid">
         <div class="stack">
-          <span class="eyebrow">Your account</span>
-          <h1 class="display">Sign in to see the forecast for your city</h1>
-          <p class="lead">Tell Aether your name and where you are. Once you sign in, the seven-day forecast and current air quality for your location appear straight away.</p>
-          <p class="small muted">Demonstration only: this page has no server, so nothing you type is saved or sent anywhere, and the forecast shown is example data. Do not enter a password you use elsewhere.</p>
+          <span class="eyebrow">Live weather and air quality</span>
+          <h1 class="display">How is the sky over your city?</h1>
+          <p class="lead">Search any of thousands of Indian cities and towns for weather, AQI and the week ahead.</p>
         </div>
-
-        <form id="signin-form" class="card form-card">
-          <h2>Sign in</h2>
-          <div class="field">
-            <label for="f-name">Your name</label>
-            <input id="f-name" name="name" type="text" required autocomplete="name" placeholder="e.g. Adeeb">
-          </div>
-          <div class="field">
-            <label for="f-city">Your location</label>
-            <select id="f-city" name="city" required></select>
-            <span class="small muted">Example data is available for these 12 cities.</span>
-          </div>
-          <div class="field">
-            <label for="f-email">Gmail address</label>
-            <input id="f-email" name="email" type="email" required autocomplete="email" placeholder="you@gmail.com">
-          </div>
-          <div class="field">
-            <label for="f-pass">Password</label>
-            <input id="f-pass" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
-          </div>
-          <button type="submit" class="btn-primary big">Sign in and show my forecast</button>
-        </form>
+        <div class="card form-card">
+          <form id="start-form" class="stack">
+            <div class="field">
+              <label for="start-search">Your city or town</label>
+              <input id="start-search" list="city-list" placeholder="e.g. Indore" autocomplete="off" required>
+            </div>
+            <button class="btn-primary big">Show my weather</button>
+          </form>
+          <button type="button" class="btn-outline" id="locate">Use my location</button>
+          <p class="small muted" id="start-msg" role="status"></p>
+        </div>
       </div>
     </section>
 
-    <!-- ============ HOME ============ -->
     <section id="view-home" class="view" hidden>
-      <div class="hero">
-        <div class="stack">
-          <span class="eyebrow" id="home-welcome"></span>
-          <h1 class="display">Your daily weather dashboard for India</h1>
-          <p class="lead">Temperature, sky, air quality and the week ahead in one place, so you do not need to switch between pages to plan your day.</p>
-          <div class="row">
-            <button type="button" class="btn-primary" data-go="map">Explore the map</button>
-            <button type="button" class="btn-outline" data-go="forecast" id="home-forecast-btn"></button>
-          </div>
-        </div>
-
-        <article class="card report">
-          <div class="report-top">
-            <div>
-              <div class="muted small">Example report</div>
-              <h2 id="home-city"></h2>
-            </div>
-            <time class="muted small right" datetime="2026-10-11T09:00+05:30">11 October 2026, 09:00 IST<br>demonstration data</time>
-          </div>
+      <article class="card report">
+        <h2 id="home-city"></h2>
+        <div id="home-data" class="stack">
           <div class="report-now">
-            <img id="home-icon" src="" alt="" width="88" height="88">
+            <img id="home-icon" src="icons/cloud.png" alt="" width="88" height="88">
             <span class="big-temp" id="home-temp"></span>
-            <div>
-              <div class="cond" id="home-cond"></div>
-            </div>
+            <div><div class="cond" id="home-cond"></div><div class="muted" id="home-feels"></div></div>
           </div>
           <dl class="stats" id="home-stats"></dl>
           <div class="aqi-chip" id="home-aqi"></div>
-        </article>
-      </div>
+          <p class="muted" id="home-advice"></p>
+        </div>
+      </article>
+    </section>
 
-      <div class="block">
-        <h2 class="section-title">India's environmental snapshot</h2>
-        <p class="muted measure">Demonstration statistics worked out only from the example numbers on this page. They are not verified national statistics.</p>
-        <div class="grid g220" id="snapshot"></div>
-      </div>
-
-      <div class="block">
-        <h2 class="section-title">Explore Aether</h2>
-        <div class="grid g280" id="tiles"></div>
+    <section id="view-forecast" class="view" hidden>
+      <div class="block first">
+        <h2 class="section-title" id="forecast-title">Forecast</h2>
+        <div id="forecast-data" class="stack">
+          <div class="card pad"><h3>Next 24 hours</h3><div class="chart-box"><canvas id="hour-chart"></canvas></div></div>
+          <div class="grid g150" id="forecast-cards"></div>
+        </div>
       </div>
     </section>
 
-    <!-- ============ MAP ============ -->
     <section id="view-map" class="view" hidden>
       <div class="block first">
-        <h2 class="section-title">Explore the India weather map</h2>
-        <p class="muted measure">A map of India with a marker for each city, coloured by AQI category. The table lists example values for twelve major cities, and your location is highlighted.</p>
+        <h2 class="section-title">Live India map</h2>
+        <div class="field narrow"><label for="region">Show</label><select id="region"></select></div>
+        <p class="muted" id="list-status" role="status"></p>
+        <div id="map"></div>
       </div>
-
-      <!-- Replace this box with a Leaflet map when you add the library -->
-      <div class="map-placeholder">
-        <strong>Map placeholder</strong>
-        <span class="muted">The Leaflet and OpenStreetMap view goes here in the working build.</span>
-        <a href="https://www.openstreetmap.org/#map=5/22.5/79.0" target="_blank" rel="noopener noreferrer">Open the map in a new tab</a>
-      </div>
-
       <div class="card table-card">
         <table>
-          <caption>Example weather and CPCB AQI, 12 cities, 11 Oct 2026, 09:00 IST (demonstration data)</caption>
-          <thead>
-            <tr><th scope="col">City</th><th scope="col">Temp</th><th scope="col">Conditions</th><th scope="col">Humidity</th><th scope="col">Wind</th><th scope="col">AQI</th><th scope="col">Map</th></tr>
-          </thead>
+          <thead><tr><th scope="col">City</th><th scope="col">Temp</th><th scope="col">Conditions</th><th scope="col">Humidity</th><th scope="col">Wind</th><th scope="col">AQI (CPCB est.)</th></tr></thead>
           <tbody id="city-rows"></tbody>
         </table>
       </div>
-
-      <div class="block">
-        <h3>AQI legend (CPCB categories)</h3>
-        <div class="grid g180" id="legend"></div>
-      </div>
+      <div class="block"><h3>AQI legend</h3><div class="grid g180" id="legend"></div></div>
     </section>
 
-    <!-- ============ CLEANER AIR ============ -->
     <section id="view-cleaner" class="view" hidden>
       <div class="block first">
-        <h2 class="section-title">Breathe better: explore better conditions</h2>
-        <p class="muted measure">Five example places with relatively favourable weather and lower AQI at the same observation time. This is not a ranking of India's cleanest air, and no place is pollution-free. People with heart or lung conditions should still follow their doctor's advice.</p>
+        <h2 class="section-title" id="cleaner-title">Cleanest air right now</h2>
+        <p class="muted measure">Change the state on the Map page to rank a different set of places.</p>
         <div class="grid g220" id="better"></div>
-        <p class="small muted measure">PM values are in µg/m³ and are illustrative. The overall AQI is a calculated score, not a particle concentration.</p>
+        <h3>Most polluted in the same set</h3>
+        <div class="grid g220" id="worse"></div>
       </div>
     </section>
 
-    <!-- ============ FORECAST ============ -->
-    <section id="view-forecast" class="view" hidden>
+    <section id="view-compare" class="view" hidden>
       <div class="block first">
-        <h2 class="section-title" id="forecast-title"></h2>
-        <p class="muted measure">Illustrative demonstration data, not an actual forecast. The example forecast for each city is Delhi's pattern shifted to that city's example temperature. For real forecasts, visit the <a href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer">India Meteorological Department</a>.</p>
-        <div class="grid g150" id="forecast-cards"></div>
+        <h2 class="section-title">Compare two cities</h2>
+        <form id="cmp-form" class="search">
+          <input id="cmp-a" list="city-list" placeholder="First city" aria-label="First city" autocomplete="off" required>
+          <input id="cmp-b" list="city-list" placeholder="Second city" aria-label="Second city" autocomplete="off" required>
+          <button class="btn-primary">Compare</button>
+        </form>
+        <div class="grid g300" id="cmp-result"></div>
       </div>
     </section>
 
@@ -169,6 +135,8 @@
         <h2 class="section-title">Understanding air quality</h2>
         <p class="muted measure">This page uses the Indian National Air Quality Index from the Central Pollution Control Board (CPCB). It is not the US EPA AQI: the breakpoints and category names differ, so the same number can mean different things.</p>
       </div>
+
+      <p class="muted measure">Aether estimates the CPCB AQI from modelled pollutant levels, so it can differ from the reading at a monitoring station near you.</p>
 
       <div class="grid g300">
         <article class="card pad"><h3>What AQI means</h3><p class="muted">The AQI combines measurements of several pollutants into one number from 0 to 500. A higher number means more polluted air. It helps people decide when to take extra care, such as limiting long outdoor exercise on high-pollution days.</p></article>
@@ -192,40 +160,30 @@
       </div>
     </section>
 
-    <!-- ============ ALERTS AND TIPS ============ -->
     <section id="view-alerts" class="view" hidden>
       <div class="two-col block first">
         <div class="stack">
-          <h2 class="section-title">Weather alerts and warnings</h2>
-          <p class="muted">These are illustrative examples, not current warnings or emergency alerts. For official information, use the <a href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer">India Meteorological Department</a> and the <a href="https://ndma.gov.in/" target="_blank" rel="noopener noreferrer">National Disaster Management Authority</a>.</p>
+          <h2 class="section-title">Alerts for your city</h2>
+          <p class="muted">Worked out from the forecast by simple rules. They are not official warnings. Use <a href="https://mausam.imd.gov.in/" target="_blank" rel="noopener noreferrer">IMD</a> and <a href="https://ndma.gov.in/" target="_blank" rel="noopener noreferrer">NDMA</a> for those.</p>
         </div>
         <div class="faq" id="alerts"></div>
       </div>
-
       <div class="block">
-        <h2 class="section-title">Today's weather guide</h2>
-        <p class="muted measure">General tips that apply on any day. They are not personalised to today's weather.</p>
+        <h2 class="section-title">Weather tips</h2>
         <div class="grid g320" id="tips"></div>
       </div>
     </section>
 
-    <!-- ============ ABOUT ============ -->
     <section id="view-about" class="view" hidden>
-      <div class="two-col block first">
-        <div class="stack">
-          <h2 class="section-title">About and data sources</h2>
-          <p class="muted">Aether is a learning project that shows how a weather and air-quality dashboard can be organised. Every weather, AQI, forecast, alert and snapshot value here is manually written demonstration data from no live feed.</p>
-          <h3>Limitations</h3>
-          <ul class="muted">
-            <li>No live weather, air-quality, forecast or alert data.</li>
-            <li>No interactive map layers or AQI markers yet.</li>
-            <li>No saved preferences, accounts or notifications.</li>
-          </ul>
-        </div>
-        <div class="stack">
-          <h3>Official and open resources</h3>
-          <ul class="links" id="sources"></ul>
-        </div>
+      <div class="block first">
+        <h2 class="section-title">About and data sources</h2>
+        <p class="muted measure">Aether is a learning project. Data is fetched live from free services, and your saved cities stay in this browser.</p>
+        <ul class="links measure">
+          <li><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a><span class="muted small">Weather and air quality API</span></li>
+          <li><a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noopener noreferrer">CAMS ENSEMBLE data</a><span class="muted small">Copernicus Atmosphere Monitoring Service</span></li>
+          <li><a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a><span class="muted small">City list, CC BY 4.0</span></li>
+          <li><a href="https://airquality.cpcb.gov.in/AQI_India/" target="_blank" rel="noopener noreferrer">CPCB National AQI</a><span class="muted small">Official station readings</span></li>
+        </ul>
       </div>
     </section>
 
@@ -235,12 +193,16 @@
     <div class="footer-inner">
       <div>
         <div class="brand-name light">Aether</div>
-        <div class="small footer-note">Understand your atmosphere. All values are demonstration data.</div>
+        <div class="small footer-note">Understand your atmosphere. Weather: Open-Meteo. Air: CAMS. Places: GeoNames.</div>
       </div>
       <a href="#top" class="footer-link">Back to top</a>
     </div>
   </footer>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="cities.js"></script>
+  <script src="api.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
